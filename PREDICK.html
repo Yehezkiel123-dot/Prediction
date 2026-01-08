@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#121212">
+    <title>Predictsion App - Final Fixed</title>
+    <style>
+        :root {
+            --bg: #121212; --card: #1a1a1a; --primary: #3b82f6;
+            --danger: #ef4444; --text: #e2e8f0; --input-bg: #262626;
+            --border: #333;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, sans-serif; 
+            background-color: var(--bg); color: var(--text); 
+            padding: 8px; margin: 0; overflow-x: hidden;
+        }
+
+        .header {
+            display: flex; justify-content: space-between; align-items: center;
+            max-width: 1200px; margin: 0 auto 12px; padding: 5px 10px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .container {
+            display: grid; 
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 12px; max-width: 1200px; margin: 0 auto;
+        }
+
+        .babak-card {
+            background: var(--card); border-radius: 10px; padding: 12px;
+            border: 1px solid var(--border); box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+        }
+
+        h2 { 
+            margin: 0 0 10px 0; font-size: 0.75rem; color: #71717a;
+            border-bottom: 1px solid var(--border); padding-bottom: 5px;
+            letter-spacing: 1px; text-transform: uppercase;
+        }
+
+        .column-list { display: flex; flex-direction: column; gap: 6px; }
+
+        .column-item {
+            display: flex; align-items: center; padding: 6px 10px;
+            background: var(--input-bg); border-radius: 6px; font-size: 0.8rem;
+            border: 1px solid #333; transition: transform 0.2s;
+        }
+
+        .me-tag { font-weight: 800; color: var(--primary); margin-right: 6px; font-size: 0.7rem; }
+        .vs-tag { color: #52525b; margin-right: 6px; font-size: 0.6rem; font-weight: bold; }
+        
+        input {
+            background: transparent; border: none; border-bottom: 1px solid #444;
+            color: #fff; padding: 2px; outline: none; flex: 1; min-width: 50px;
+            font-size: 0.85rem;
+        }
+
+        input:focus { border-bottom-color: var(--primary); }
+
+        .p-tag { margin-left: 8px; font-weight: 600; color: #71717a; min-width: 30px; }
+
+        .btn-add {
+            margin-top: 10px; width: 100%; background: transparent;
+            color: var(--primary); border: 1px dashed var(--primary);
+            padding: 8px; border-radius: 6px; cursor: pointer; font-size: 0.75rem;
+            font-weight: bold; transition: 0.2s;
+        }
+
+        .btn-add:hover { background: rgba(59, 130, 246, 0.1); }
+
+        .btn-delete { 
+            margin-left: auto; background: none; border: none; 
+            color: #71717a; cursor: pointer; font-size: 1rem; padding: 0 5px;
+        }
+
+        .btn-delete:hover { color: var(--danger); }
+
+        .reset-btn { 
+            background: transparent; color: var(--danger); border: 1px solid var(--danger); 
+            padding: 4px 10px; border-radius: 6px; font-size: 0.65rem; cursor: pointer; font-weight: bold;
+        }
+
+        @media (max-width: 300px) {
+            .me-tag { font-size: 0.6rem; }
+            input { font-size: 0.75rem; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1 style="font-size: 1rem; margin: 0; color: var(--primary); font-weight: 900;">PREDICT <span style="color:#fff">APP</span></h1>
+    <button class="reset-btn" onclick="resetApp()">RESET</button>
+</div>
+
+<div class="container" id="app"></div>
+
+<script>
+    const appContainer = document.getElementById('app');
+    const STORAGE_KEY = 'tournament_data_final_fix';
+
+    // 1. Jalankan aplikasi saat halaman dimuat
+    function init() {
+        const savedData = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (savedData) {
+            renderFromStorage(savedData);
+        } else {
+            // Jika belum ada data, buat 4 babak dengan p1-p7
+            for (let i = 1; i <= 4; i++) {
+                createBabak(i, true);
+            }
+        }
+    }
+
+    // 2. Fungsi membuat Card Babak
+    function createBabak(babakNum, isInitial) {
+        const card = document.createElement('div');
+        card.className = 'babak-card';
+        card.innerHTML = `
+            <h2>BABAK ${babakNum}</h2>
+            <div class="column-list" id="list-${babakNum}"></div>
+            <button class="btn-add" onclick="handleAddColumn(${babakNum})">+ TAMBAH BARIS</button>
+        `;
+        appContainer.appendChild(card);
+
+        if (isInitial) {
+            for (let j = 1; j <= 7; j++) {
+                addColumn(babakNum, j, "");
+            }
+        }
+    }
+
+    // 3. Fungsi menambah kolom baris
+    function addColumn(babakId, index, name) {
+        const list = document.getElementById(`list-${babakId}`);
+        if (!list) return;
+
+        const item = document.createElement('div');
+        item.className = 'column-item';
+        item.dataset.index = index;
+        item.innerHTML = `
+            <span class="me-tag">me</span>
+            <span class="vs-tag">VS</span>
+            <input type="text" placeholder="..." value="${name}" oninput="saveAll()">
+            <span class="p-tag">(p${index})</span>
+            <button class="btn-delete" onclick="removeColumn(this, ${babakId})">✕</button>
+        `;
+        list.appendChild(item);
+    }
+
+    // 4. Logika tombol TAMBAH (Smart Gap Fill)
+    function handleAddColumn(babakId) {
+        const list = document.getElementById(`list-${babakId}`);
+        const items = list.querySelectorAll('.column-item');
+        
+        let existingIndexes = Array.from(items).map(item => parseInt(item.dataset.index));
+        let nextIndex = 1;
+        while (existingIndexes.includes(nextIndex)) {
+            nextIndex++;
+        }
+
+        addColumn(babakId, nextIndex, "");
+        sortColumns(babakId);
+        saveAll();
+    }
+
+    // 5. Fungsi hapus baris
+    function removeColumn(btn, babakId) {
+        btn.parentElement.remove();
+        saveAll();
+    }
+
+    // 6. Fungsi mengurutkan (Sort)
+    function sortColumns(babakId) {
+        const list = document.getElementById(`list-${babakId}`);
+        const items = Array.from(list.children);
+        items.sort((a, b) => parseInt(a.dataset.index) - parseInt(b.dataset.index));
+        items.forEach(item => list.appendChild(item));
+    }
+
+    // 7. Simpan data ke memori HP (LocalStorage)
+    function saveAll() {
+        const data = {};
+        for (let i = 1; i <= 4; i++) {
+            const list = document.getElementById(`list-${i}`);
+            if (list) {
+                data[i] = Array.from(list.querySelectorAll('.column-item')).map(item => ({
+                    index: item.dataset.index,
+                    name: item.querySelector('input').value
+                }));
+            }
+        }
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    }
+
+    // 8. Render ulang dari penyimpanan
+    function renderFromStorage(data) {
+        appContainer.innerHTML = '';
+        for (let i = 1; i <= 4; i++) {
+            createBabak(i, false);
+            if (data[i]) {
+                data[i].forEach(col => addColumn(i, col.index, col.name));
+                sortColumns(i);
+            }
+        }
+    }
+
+    // 9. Reset aplikasi
+    function resetApp() {
+        if (confirm("Hapus semua data dan reset ke p1-p7?")) {
+            localStorage.removeItem(STORAGE_KEY);
+            location.reload();
+        }
+    }
+
+    // Mulai Aplikasi
+    init();
+</script>
+
+</body>
+</html>
